@@ -20,7 +20,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
-          target: google_apis
+          target: google_apis_playstore
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
@@ -29,25 +29,26 @@ jobs:
             adb wait-for-device
             sleep 5
             adb install -r kc.apk
-            adb shell screenrecord --time-limit 45 /sdcard/run.mp4 &
+            adb shell screenrecord --time-limit 50 /sdcard/run.mp4 &
             SRPID=$!
             sleep 1
             adb shell monkey -p com.fm.checkmate -c android.intent.category.LAUNCHER 1
-            sleep 4
-            adb shell input tap 540 870
-            sleep 3
-            adb shell input tap 540 1000
-            sleep 1
-            adb shell svc wifi disable
-            adb shell svc data disable
-            sleep 4
-            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
             sleep 6
-            adb shell input tap 540 1100
-            sleep 5
+            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
+            adb shell input tap 540 1490
+            sleep 3
+            adb shell input tap 540 870
+            sleep 4
             adb shell screencap -p /sdcard/s2.png && adb pull /sdcard/s2.png s2.png
-            sleep 8
+            adb shell input tap 540 1000
+            sleep 5
+            adb shell input tap 400 1400
+            sleep 4
             adb shell screencap -p /sdcard/s3.png && adb pull /sdcard/s3.png s3.png
+            sleep 6
+            adb shell input tap 540 1200
+            sleep 5
+            adb shell screencap -p /sdcard/s4.png && adb pull /sdcard/s4.png s4.png
             wait $SRPID
             adb pull /sdcard/run.mp4 run.mp4
             adb logcat -d -t 250 > logcat.txt
@@ -59,5 +60,6 @@ jobs:
             s1.png
             s2.png
             s3.png
+            s4.png
             run.mp4
             logcat.txt
