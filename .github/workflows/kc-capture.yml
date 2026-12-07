@@ -29,25 +29,28 @@ jobs:
             adb wait-for-device
             sleep 5
             adb install -r kc.apk
-            adb shell monkey -p com.fm.checkmate -c android.intent.category.LAUNCHER 1
-            sleep 14
-            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
-            adb shell input tap 540 1100
-            sleep 8
-            adb shell screencap -p /sdcard/s2.png && adb pull /sdcard/s2.png s2.png
-            adb shell screenrecord --time-limit 30 /sdcard/run.mp4 &
+            adb shell screenrecord --time-limit 45 /sdcard/run.mp4 &
             SRPID=$!
-            sleep 5
-            adb shell input tap 540 1200
-            sleep 5
-            adb shell input swipe 540 1400 540 900 800
+            sleep 1
+            adb shell monkey -p com.fm.checkmate -c android.intent.category.LAUNCHER 1
+            sleep 4
+            adb shell input tap 540 870
+            sleep 3
+            adb shell input tap 540 1000
+            sleep 1
+            adb shell svc wifi disable
+            adb shell svc data disable
+            sleep 4
+            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
             sleep 6
-            adb shell input tap 540 800
+            adb shell input tap 540 1100
             sleep 5
-            adb shell input tap 300 1500
+            adb shell screencap -p /sdcard/s2.png && adb pull /sdcard/s2.png s2.png
+            sleep 8
+            adb shell screencap -p /sdcard/s3.png && adb pull /sdcard/s3.png s3.png
             wait $SRPID
             adb pull /sdcard/run.mp4 run.mp4
-            adb logcat -d -t 300 > logcat.txt
+            adb logcat -d -t 250 > logcat.txt
       - name: Upload capture artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -55,5 +58,6 @@ jobs:
           path: |
             s1.png
             s2.png
+            s3.png
             run.mp4
             logcat.txt
