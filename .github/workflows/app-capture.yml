@@ -1,0 +1,78 @@
+name: app-capture
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: APK download URL
+        required: true
+        type: string
+      seconds:
+        description: Recording length
+        required: false
+        default: "60"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch APK
+        run: curl -L -o app.apk "${{ inputs.apk_url }}"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install, launch and record app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            sleep 5
+            adb install -r app.apk
+            PKG=$(adb shell pm list packages -3 | head -1 | sed 's/package://' | tr -d '\r')
+            echo "PKG=$PKG"
+            adb shell settings put global policy_control immersive.full=*
+            adb shell screenrecord --time-limit ${{ inputs.seconds }} /sdcard/run.mp4 &
+            SRPID=$!
+            sleep 1
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+            sleep 6
+            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
+            adb shell input tap 540 1400
+            sleep 4
+            adb shell screencap -p /sdcard/s2.png && adb pull /sdcard/s2.png s2.png
+            adb shell input tap 540 1200
+            sleep 4
+            adb shell screencap -p /sdcard/s3.png && adb pull /sdcard/s3.png s3.png
+            adb shell input swipe 400 1500 400 1300 600
+            sleep 3
+            adb shell input swipe 540 1600 700 1400 700
+            sleep 4
+            adb shell screencap -p /sdcard/s4.png && adb pull /sdcard/s4.png s4.png
+            sleep 5
+            adb shell input tap 540 1000
+            sleep 4
+            adb shell screencap -p /sdcard/s5.png && adb pull /sdcard/s5.png s5.png
+            wait $SRPID
+            adb pull /sdcard/run.mp4 run.mp4
+            adb shell settings put global policy_control null
+            adb logcat -d -t 200 > logcat.txt
+      - name: Upload capture artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-capture
+          path: |
+            s*.png
+            run.mp4
+            logcat.txt
