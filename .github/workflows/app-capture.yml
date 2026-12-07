@@ -12,6 +12,11 @@ on:
         required: false
         default: "60"
         type: string
+      steps_b64:
+        description: Base64 bash steps script (optional; gets seconds as $1)
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -40,32 +45,13 @@ jobs:
             adb wait-for-device
             sleep 5
             adb install -r app.apk
-            adb shell pm list packages -3
             adb shell settings put global policy_control immersive.full=*
+            adb shell settings get global policy_control
             adb shell screenrecord --time-limit ${{ inputs.seconds }} /sdcard/run.mp4 &
-            sleep 2
-            adb shell monkey -p "$(adb shell pm list packages -3 | tr -d '\r' | sed 's/^package://' | head -1)" -c android.intent.category.LAUNCHER 1
-            sleep 6
-            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
-            adb shell input tap 540 1400
-            sleep 4
-            adb shell screencap -p /sdcard/s2.png && adb pull /sdcard/s2.png s2.png
-            adb shell input tap 540 1200
-            sleep 4
-            adb shell screencap -p /sdcard/s3.png && adb pull /sdcard/s3.png s3.png
-            adb shell input swipe 400 1500 400 1300 600
-            sleep 3
-            adb shell input swipe 540 1600 700 1400 700
-            sleep 4
-            adb shell screencap -p /sdcard/s4.png && adb pull /sdcard/s4.png s4.png
-            sleep 5
-            adb shell input tap 540 1000
-            sleep 4
-            adb shell screencap -p /sdcard/s5.png && adb pull /sdcard/s5.png s5.png
-            sleep ${{ inputs.seconds }}
+            if [ -n "${{ inputs.steps_b64 }}" ]; then echo "${{ inputs.steps_b64 }}" | base64 -d > /tmp/steps.sh && bash /tmp/steps.sh ${{ inputs.seconds }}; else sleep ${{ inputs.seconds }}; fi
             adb pull /sdcard/run.mp4 run.mp4
             adb shell settings put global policy_control null
-            adb logcat -d -t 300 > logcat.txt
+            adb logcat -d -t 400 > logcat.txt
       - name: Upload capture artifacts
         if: always()
         uses: actions/upload-artifact@v4
