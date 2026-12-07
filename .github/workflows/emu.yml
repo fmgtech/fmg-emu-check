@@ -1,0 +1,21 @@
+name: emu-check
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Boot Android emulator and take screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          script: adb wait-for-device && sleep 20 && adb exec-out screencap -p > emu.png
+      - name: Upload screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: emu-shot
+          path: emu.png
