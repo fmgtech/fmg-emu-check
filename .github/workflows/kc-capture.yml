@@ -1,0 +1,59 @@
+name: kc-capture
+
+on: [workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch APK
+        run: curl -L -o kc.apk https://github.com/fmgtech/fmg-emu-check/releases/download/kc-capture-v1/4-kc-78e607de.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install, launch and record King's Chess
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            sleep 5
+            adb install -r kc.apk
+            adb shell monkey -p com.fm.checkmate -c android.intent.category.LAUNCHER 1
+            sleep 14
+            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
+            adb shell input tap 540 1100
+            sleep 8
+            adb shell screencap -p /sdcard/s2.png && adb pull /sdcard/s2.png s2.png
+            adb shell screenrecord --time-limit 30 /sdcard/run.mp4 &
+            SRPID=$!
+            sleep 5
+            adb shell input tap 540 1200
+            sleep 5
+            adb shell input swipe 540 1400 540 900 800
+            sleep 6
+            adb shell input tap 540 800
+            sleep 5
+            adb shell input tap 300 1500
+            wait $SRPID
+            adb pull /sdcard/run.mp4 run.mp4
+            adb logcat -d -t 300 > logcat.txt
+      - name: Upload capture artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kc-capture
+          path: |
+            s1.png
+            s2.png
+            run.mp4
+            logcat.txt
