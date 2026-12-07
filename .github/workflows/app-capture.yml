@@ -40,13 +40,11 @@ jobs:
             adb wait-for-device
             sleep 5
             adb install -r app.apk
-            PKG=$(adb shell pm list packages -3 | head -1 | sed 's/package://' | tr -d '\r')
-            echo "PKG=$PKG"
+            adb shell pm list packages -3
             adb shell settings put global policy_control immersive.full=*
             adb shell screenrecord --time-limit ${{ inputs.seconds }} /sdcard/run.mp4 &
-            SRPID=$!
-            sleep 1
-            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+            sleep 2
+            adb shell monkey -p "$(adb shell pm list packages -3 | tr -d '\r' | sed 's/^package://' | head -1)" -c android.intent.category.LAUNCHER 1
             sleep 6
             adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png s1.png
             adb shell input tap 540 1400
@@ -64,11 +62,12 @@ jobs:
             adb shell input tap 540 1000
             sleep 4
             adb shell screencap -p /sdcard/s5.png && adb pull /sdcard/s5.png s5.png
-            wait $SRPID
+            sleep ${{ inputs.seconds }}
             adb pull /sdcard/run.mp4 run.mp4
             adb shell settings put global policy_control null
-            adb logcat -d -t 200 > logcat.txt
+            adb logcat -d -t 300 > logcat.txt
       - name: Upload capture artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-capture
