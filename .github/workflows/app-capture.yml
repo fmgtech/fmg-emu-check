@@ -17,6 +17,11 @@ on:
         required: false
         default: ""
         type: string
+      target:
+        description: Emulator target (google_apis or google_apis_playstore)
+        required: false
+        default: "google_apis"
+        type: string
 
 permissions:
   contents: read
@@ -36,7 +41,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
-          target: google_apis
+          target: ${{ inputs.target }}
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
